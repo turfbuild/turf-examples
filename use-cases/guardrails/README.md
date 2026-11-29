@@ -31,8 +31,8 @@ applied elsewhere) cannot skip them.
   matches it.
 - **Pin what you deploy.** `module "app"`'s `source` names a ref; `init`
   fetched that commit and nothing else. Bump the ref and `init({ upgrade: true })`
-  to move it; the next plan is the diff. (`oci://` module sources work the same
-  way, anonymous pulls.) The configuration directory itself is still local —
+  to move it; the next plan is the diff. (`oci://` module sources pin the same
+  way, by digest: `?digest=sha256:…`.) The configuration directory itself is still local —
   a remote *root* is not something Turf does yet.
 - **Policy at the approval point.** `up` with the default `length = 1`, then
   `plan`: `opa eval -i <file> -d policies/ 'data.terraform.deny'` on `show`'s
