@@ -98,9 +98,10 @@ code.
 
 `hello-world.zip` is committed, and the configuration only reads it. That is what
 lets it run from a read-only mount (the [examples image](../../../README.md#configuration-images),
-as [turfbuild/turf-kagent](https://github.com/turfbuild/turf-kagent) runs it) and
-on an engine with several replicas, where a file written during the plan may not
-be on the pod that applies. Rebuild it after changing the handler:
+as [turfbuild/turf-kagent](https://github.com/turfbuild/turf-kagent) runs it), from
+the [examples package](../../../README.md#configuration-packages), and on an engine
+with several replicas, where a file written during the plan may not be on the pod
+that applies. Rebuild it after changing the handler:
 
 ```bash
 (cd terraform/aws/lambda-fleet/hello-world && zip -X ../hello-world.zip hello.js)

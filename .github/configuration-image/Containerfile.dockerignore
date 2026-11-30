@@ -1,7 +1,7 @@
 # BuildKit reads <Containerfile>.dockerignore beside the Containerfile, whatever
 # the build context. Working state and anything that may hold a secret stay out
-# of a published configuration, at any depth: a pattern without **/ matches at
-# the root of the context only.
+# of a published configuration, image or module package, at any depth: a
+# pattern without **/ matches at the root of the context only.
 **/.terraform
 **/*.tfstate
 **/*.tfstate.*

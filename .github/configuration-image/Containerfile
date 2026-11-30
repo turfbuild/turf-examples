@@ -7,6 +7,8 @@
 # root as the context (every example, each at its own path), and by
 # .github/workflows/configuration-image.yml with one configuration directory as
 # the context. Containerfile.dockerignore beside this file keeps working state
-# out of both.
+# out of both. The examples workflow also exports the examples image's files
+# through this file and zips them as the module package, so the package holds
+# the same files.
 FROM scratch
 COPY . /

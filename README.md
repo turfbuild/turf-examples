@@ -244,8 +244,8 @@ ignore and Turf lays over the configuration at every plan.
 | `kubernetes/kind-helm`         | tehcyx/kind, hashicorp/helm (v3+) | ✅ | Helm release on a local kind cluster               |
 | `kubernetes/hpa-walkthrough`   | hashicorp/kubernetes          | ⎈ | HPA walkthrough — `ignore_changes` on replicas     |
 | `kubernetes/node-maintenance`  | hashicorp/kubernetes, hashicorp/local, turfbuild/kubewait | ⎈ | nodes in maintenance as a set, every step of the runbook an action — cordon, drain, confirm, repair, re-certify, uncordon; Terraform 1.16+ runs the kubectl half, Turf the whole runbook |
-| `kubernetes/in-cluster`        | hashicorp/kubernetes          | ⎈ | a namespace, a ConfigMap and a Job through a local module, from the pod's own service account, with a turf action that waits for the Job; runs from the [examples image](#configuration-images), and published as an image of its own |
-| `aws/lambda-fleet`             | hashicorp/aws                 | ☁️ AWS | fleet of Lambdas patched in place (`count`), a public URL each, with a turf action that fetches every one; runs from the [examples image](#configuration-images) |
+| `kubernetes/in-cluster`        | hashicorp/kubernetes          | ⎈ | a namespace, a ConfigMap and a Job through a local module, from the pod's own service account, with a turf action that waits for the Job; runs from the [examples image](#configuration-images) or [package](#configuration-packages), and published as an image of its own |
+| `aws/lambda-fleet`             | hashicorp/aws                 | ☁️ AWS | fleet of Lambdas patched in place (`count`), a public URL each, with a turf action that fetches every one; runs from the [examples image](#configuration-images) or [package](#configuration-packages) |
 | `azure/avm-resourcegroup`      | hashicorp/azurerm + AVM module | ☁️ Azure | multi-instance keyed modules (`for_each`/`count`) |
 | `gcp/gke-demo`                 | hashicorp/google              | ☁️ GCP | GKE Autopilot + custom VPC                         |
 | `language/actions`             | hashicorp/tfcoremock, hashicorp/local | ✅ | Terraform Actions (gating invokes)          |
@@ -318,6 +318,78 @@ cosign verify ghcr.io/turfbuild/turf-examples:<version> \
 The first publish of a new name creates a **private** package on GHCR: make it
 public once in the package's settings (the organization must allow public packages),
 or give the pods that mount it an `imagePullSecrets` entry.
+
+## Configuration packages
+
+From Turf 1.6, a configuration can also be named by reference, with nothing mounted:
+`init` takes an `oci://` source, and the server and every engine fetch the configuration
+for themselves, each into its own cache. What they fetch is an OpenTofu module package,
+the artifact `tofu init -from-module=oci://…` reads: an OCI manifest of artifact type
+`application/vnd.opentofu.modulepkg` with one `archive/zip` layer, whose root is the
+package root.
+
+**The examples package is this whole repository too.** The tag `vX.Y.Z` that publishes
+the image also publishes `ghcr.io/turfbuild/turf-examples/package:X.Y.Z`: the image's
+files, zipped (`Containerfile.dockerignore` applies to both), pushed with
+[oras](https://oras.land) and signed like the image. A tag holds one manifest, so the
+package has a repository of its own. By hand, from a directory holding the files:
+
+```sh
+zip -r ../module-package.zip . && cd ..
+oras push --artifact-type=application/vnd.opentofu.modulepkg \
+  ghcr.io/turfbuild/turf-examples/package:X.Y.Z module-package.zip:archive/zip
+```
+
+An agent names a configuration by its directory inside the package:
+
+```
+init({ source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=X.Y.Z" })
+```
+
+`init` resolves the tag to a digest once and reports the digest it pinned; the server
+and every engine replica fetch that digest, not the tag. `?digest=sha256:…` in place of
+`?tag=` names it exactly; the workflow's summary prints both. Turf keeps the whole
+package as published, so the configuration's `.terraform.lock.hcl` comes with it and a
+root may call `../../modules/x` inside the package. (`tofu init -from-module` copies the
+one directory instead, without its dotfiles, the lock file among them.)
+
+One package serves every configuration in it, each through its `//<directory>`, so a
+configuration published alone (`configuration-image.yml`) gets an image and no package
+of its own.
+
+The rules are those of a read-only mount, [above](#configuration-images): the lock file
+committed, complete for every platform the engine runs on; no backend declared, so
+state lives in the backend the workspace names; nothing written beside the
+configuration at plan time. The same two examples meet them.
+
+**The engine and the server fetch only from repositories they are given.** The engine's
+`--config-sources` (`TURF_ENGINE_CONFIG_SOURCES`) and the server's (`TURF_CONFIG_SOURCES`)
+take repository prefixes separated by commas, such as `ghcr.io/turfbuild/turf-examples`,
+which admits this package's repository, or `*` for any. Unset, they refuse every source,
+except for an engine the server starts on demand on your machine, which admits any. A
+configuration runs its providers with the engine's credentials, so the list is the
+operator's to name.
+
+**Credentials.** A public package, as this one is, needs none. For a private one, the
+server and every engine need registry credentials: `oci_credentials` blocks in
+OpenTofu's CLI configuration, or a Docker-style `config.json` (at `~/.docker/config.json`,
+or named by `docker_style_config_files` in an `oci_default_credentials` block).
+`TF_TOKEN_*` and `DOCKER_CONFIG` do not apply. As with an image, the first publish
+creates a private package on GHCR, to be made public once.
+
+Verify the package's signature before you name it:
+
+```sh
+cosign verify ghcr.io/turfbuild/turf-examples/package:<version> \
+  --certificate-identity-regexp '^https://github.com/turfbuild/turf-examples/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+**Image or package.** With a package, a new version is `init` with the new tag, then
+`open` again for each workspace; nothing restarts. With an image, a new version is a
+new mount, which rolls the pods. Choose the image when the engine cannot reach a
+registry at run time, or in an air gap where images are mirrored for the nodes: the
+kubelet pulls the image, and Turf only reads files.
 
 ## Use cases
 
