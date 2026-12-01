@@ -8,6 +8,13 @@
 # the one to run. A configuration runs from the image when it commits its
 # .terraform.lock.hcl and writes nothing beside itself at plan time (README,
 # "Configuration images"). Tags are never moved; a change is a new version.
+#
+# The same tag publishes the same files as a module package,
+#   ghcr.io/turfbuild/turf-examples/package:X.Y.Z
+# OpenTofu's OCI artifact for a module: one archive/zip layer, artifact type
+# application/vnd.opentofu.modulepkg. Turf 1.6 fetches a configuration from it
+# by reference (init({ source: "oci://…//terraform/aws/lambda-fleet?tag=X.Y.Z" })),
+# and tofu init -from-module reads it too (README, "Configuration packages").
 name: examples image
 
 on:
@@ -24,6 +31,10 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # The module package's repository. A tag holds one manifest, so the
+      # package has a repository of its own beside the image's.
+      PACKAGE: ghcr.io/${{ github.repository }}/package
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -41,6 +52,7 @@ jobs:
           {
             echo "version=$version"
             echo "image=ghcr.io/${OWNER,,}"
+            echo "package=${PACKAGE,,}"
           } >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -81,11 +93,59 @@ jobs:
           DIGEST: ${{ steps.build.outputs.digest }}
         run: cosign sign --yes "$IMAGE@$DIGEST"
 
+      # The package holds the image's files: BuildKit exports them through the
+      # same Containerfile, so Containerfile.dockerignore leaves out of the
+      # package what it leaves out of the image. The zip's root is the package
+      # root, and a configuration is selected by its directory (//<dir>).
+      - name: Build the module package
+        run: |
+          set -euo pipefail
+          docker buildx build --file .github/configuration-image/Containerfile \
+            --output "type=local,dest=$RUNNER_TEMP/package" .
+          cd "$RUNNER_TEMP/package"
+          zip -q -r -X "$RUNNER_TEMP/module-package.zip" .
+
+      - uses: oras-project/setup-oras@ac735097e22fe643015b0d19645f7c9a69942128 # v2.0.4
+
+      # oras reads the credentials docker/login-action wrote. It records the
+      # file's name in the layer, so the zip is named relative to its directory.
+      - name: Push the module package
+        id: package
+        working-directory: ${{ runner.temp }}
+        env:
+          PACKAGE: ${{ steps.tag.outputs.package }}
+          VERSION: ${{ steps.tag.outputs.version }}
+          SOURCE: ${{ github.server_url }}/${{ github.repository }}
+          REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          digest=$(oras push \
+            --artifact-type application/vnd.opentofu.modulepkg \
+            --annotation "org.opencontainers.image.title=turf-examples" \
+            --annotation "org.opencontainers.image.source=$SOURCE" \
+            --annotation "org.opencontainers.image.version=$VERSION" \
+            --annotation "org.opencontainers.image.revision=$REVISION" \
+            --format go-template='{{.digest}}' \
+            "$PACKAGE:$VERSION" module-package.zip:archive/zip)
+          if ! [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::oras push printed no digest: $digest"; exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      # Signed by digest, keyless, like the image.
+      - name: Sign the module package
+        env:
+          PACKAGE: ${{ steps.tag.outputs.package }}
+          DIGEST: ${{ steps.package.outputs.digest }}
+        run: cosign sign --yes "$PACKAGE@$DIGEST"
+
       - name: Summary
         env:
           IMAGE: ${{ steps.tag.outputs.image }}
           VERSION: ${{ steps.tag.outputs.version }}
           DIGEST: ${{ steps.build.outputs.digest }}
+          PACKAGE: ${{ steps.tag.outputs.package }}
+          PACKAGE_DIGEST: ${{ steps.package.outputs.digest }}
         run: |
           {
             echo "### Examples image"
@@ -93,4 +153,16 @@ jobs:
             echo "\`$IMAGE:$VERSION\`"
             echo
             echo "\`$IMAGE@$DIGEST\`"
+            echo
+            echo "### Module package"
+            echo
+            echo "\`$PACKAGE:$VERSION\`"
+            echo
+            echo "\`$PACKAGE@$PACKAGE_DIGEST\`"
+            echo
+            echo "A configuration inside it, by tag or by digest:"
+            echo
+            echo "\`oci://$PACKAGE//terraform/aws/lambda-fleet?tag=$VERSION\`"
+            echo
+            echo "\`oci://$PACKAGE//terraform/aws/lambda-fleet?digest=$PACKAGE_DIGEST\`"
           } >> "$GITHUB_STEP_SUMMARY"

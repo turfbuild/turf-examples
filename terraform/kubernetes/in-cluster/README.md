@@ -62,3 +62,13 @@ constraint, run it again before tagging:
 tofu -chdir=terraform/kubernetes/in-cluster providers lock \
   -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 -platform=darwin_amd64
 ```
+
+## As a package
+
+From Turf 1.6 it can also be named by reference, with nothing mounted, from the
+[examples package](../../../README.md#configuration-packages) that the repository's
+tag `vX.Y.Z` publishes:
+
+```
+init({ source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/kubernetes/in-cluster?tag=X.Y.Z" })
+```
