@@ -26,9 +26,9 @@ applied elsewhere) cannot skip them.
 - **Scan what `init` installed.** For each entry in `init`'s `providers[]`:
   `trivy rootfs --scanners vuln,secret <package_dir>` or `grype dir:<package_dir>`
   (or the Grype MCP server). Present the verdicts. A CRITICAL finding, or an
-  unknown signature, means stop: do not open the workspace. `init` also wrote
-  `.terraform.lock.hcl`; the engine refuses a provider whose hash no longer
-  matches it.
+  unknown signature, means stop: do not open the workspace. The committed
+  `.terraform.lock.hcl` records each provider's hashes; the engine refuses a
+  provider whose hash no longer matches it.
 - **Pin what you deploy.** `module "app"`'s `source` names a ref; `init`
   fetched that commit and nothing else. Bump the ref and `init({ upgrade: true })`
   to move it; the next plan is the diff. (`oci://` module sources pin the same

@@ -5,14 +5,10 @@ sessions.db
 sessions.db-*
 memory.lock
 
-# Terraform/OpenTofu working state and provider cache
+# Terraform/OpenTofu working state and provider cache. Lock files
+# (.terraform.lock.hcl) are not ignored: each configuration commits its own.
 .terraform/
-.terraform.lock.hcl
 *.tfstate*
-# A configuration run from an image is read-only, so it carries its lock file,
-# complete for every platform it runs on (README, "Configuration images").
-!terraform/kubernetes/in-cluster/.terraform.lock.hcl
-!terraform/aws/lambda-fleet/.terraform.lock.hcl
 
 # Real variable values (ship only *.tfvars.example)
 terraform.tfvars

@@ -288,17 +288,15 @@ read-only mount when it:
 - **declares no backend**, so whoever runs it names one when it opens a workspace,
   and it must be a remote one, since nothing can write a statefile beside a
   read-only configuration;
-- **commits its lock file** (`.terraform.lock.hcl`, with a `!` exception in
-  `.gitignore`), complete for every platform it runs on, since nothing can write it
-  where the image is mounted:
+- **commits its lock file** (`.terraform.lock.hcl`), complete for every platform it
+  runs on, since nothing can write it where the image is mounted:
 
   ```sh
   tofu -chdir=terraform/kubernetes/in-cluster providers lock \
     -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 -platform=darwin_amd64
   ```
 
-Today that is `aws/lambda-fleet` and `kubernetes/in-cluster`; another example joins
-by committing its lock file.
+`aws/lambda-fleet` and `kubernetes/in-cluster` are built to run this way.
 
 Turf plans a read-only configuration: the engine installs modules under a data
 directory of its own (its per-user cache, or the one `turf-engine --data-dir` names;
