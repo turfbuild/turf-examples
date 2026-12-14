@@ -5,14 +5,6 @@ integration runs **Turf as the engine and Scalr as the control plane**: Turf pla
 applies locally while Scalr holds the variables and defines policy. The Scalr side is
 provisioned as code with the Scalr Terraform provider.
 
-## See it in action
-
-[![Scalr's hard-mandatory readable_pet_names policy denying a plan, and Turf proposing the remedy](https://turf.build/demos/scalr/04-gate.png)](https://turf.build/demo/scalr/)
-
-A walkthrough of a real run of [`chat/`](chat) — binding state to the workspace, reading
-the workspace variables, and a **hard-mandatory** OPA policy blocking the plan before the
-apply: **[turf.build/demo/scalr](https://turf.build/demo/scalr/)**
-
 ## What's here
 
 | Path | What it shows |
@@ -55,7 +47,6 @@ Tear down with `TURF_PROVIDER_ENV=SCALR_TOKEN,SCALR_ACCOUNT_ID turf -C integrati
 
 Scalr is a trademark of [Scalr, Inc.](https://scalr.com), referred to throughout this
 directory only to describe interoperability. Turf is not affiliated with, endorsed by, or
-sponsored by Scalr, Inc. The screenshot above is Turf's own terminal output, and the
-`SCALR` banner in [`chat/.turf/`](chat/.turf/scalr-banner.txt) is ASCII lettering written
-for this demo, not a Scalr brand asset. Use of the Scalr service is governed by
+sponsored by Scalr, Inc. The `SCALR` banner in
+[`chat/.turf/`](chat/.turf/scalr-banner.txt) is ASCII lettering written for this demo, not a Scalr brand asset. Use of the Scalr service is governed by
 [Scalr's terms and conditions](https://scalr.com/legal/terms-and-conditions).
