@@ -1,8 +1,8 @@
 # turf-examples
 
-Reference Terraform/HCL examples and agent integrations for
-[Turf](https://github.com/turfbuild/turf) — a drop-in replacement for Terraform
-with agentic superpowers, exposed as an infrastructure MCP server.
+Reference Terraform® HCL examples and agent integrations for
+[Turf™](https://github.com/turfbuild/turf), a self-hosted, autonomous
+infrastructure-as-code tool, built on OpenTofu®.
 
 Every artifact here consumes the Turf MCP server only through the MCP protocol or
 through ordinary Terraform HCL — there are no Go imports of Turf internals.
@@ -20,7 +20,8 @@ terraform/        Standard Terraform/HCL configurations
     in-cluster/     a namespace, a ConfigMap and a Job from the pod's service account;
                     published as a configuration image
   aws/
-    lambda-fleet/   a fleet of Lambda functions, patched in place by one variable
+    lambda-fleet/   a fleet of Lambda functions, patched in place by one variable;
+                    can sign in to AWS with an identity token, no key stored
   azure/
     avm-resourcegroup/   multi-instance Azure resource groups via a published AVM module
   gcp/
@@ -59,22 +60,23 @@ Every example runs the same way. Turf plans and applies through an engine that r
 machine: the server starts it when a tool first needs it, and it keeps running, so a rollout
 keeps going when the client or the conversation that started it ends.
 
-**Add Turf to your agent and accept its license:**
+**Accept Turf's license and add it to your agent.** Read the
+[terms](https://turf.build/license/v1/) first; the first line accepts them:
 
 ```bash
-npx add-mcp@2 @turfbuild/turf-mcp-server --name turf -g
-# the first start downloads Turf: about a minute
+# downloads Turf: about a minute
 npx -y @turfbuild/turf-mcp-server license accept
+npx add-mcp@2 @turfbuild/turf-mcp-server --name turf -g
 ```
 
-The first line registers Turf's MCP server with the agents on your machine (Claude Code,
+The second line registers Turf's MCP server with the agents on your machine (Claude Code,
 Claude Desktop, Cursor, Codex, Gemini CLI, VS Code) and lets you pick. It needs Node 18 or
 later, on macOS or Linux, arm64 or x64. In Claude Code and Claude Desktop, Turf runs on your
 Claude subscription, no model API key.
 
 From release 1.5 Turf is proprietary software under the
 [Turf Community Edition License](https://turf.build/license/v1/), and no Turf binary does
-any work until its terms are accepted. The second line accepts them and records it in
+any work until its terms are accepted. The first line accepts them and records it in
 `~/.turf/license.json`, which the MCP server and the engine read: no restart is needed.
 `TURF_ACCEPT_EULA=yes` in a process's environment accepts for that process instead (CI,
 containers), but it does not reach the Homebrew service from your shell. Every way to accept:
@@ -529,3 +531,7 @@ Turf itself, which runs them, is not covered by that license: from release 1.5 i
 proprietary software under the [Turf Community Edition License 1.0](https://turf.build/license/v1/),
 free for individuals, education and small businesses within the Community limits.
 Government and larger organizations need a [commercial license](https://turf.build/licensing/).
+
+Turf™ is a trademark of Turf LLC. Terraform® is a trademark of HashiCorp. OpenTofu® is a registered
+trademark of LF Projects, LLC. All other marks belong to their owners. Turf is not affiliated with or
+endorsed by any of them.

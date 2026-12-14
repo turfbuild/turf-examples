@@ -28,7 +28,8 @@ exactly *N* update-in-place changes and nothing else.
    with the CLI, `TURF_PROVIDER_ENV=AWS_PROFILE` in the shell that holds
    `AWS_PROFILE`. A `profile` argument on the `provider "aws"` block and
    `AWS_PROFILE` in this directory's `mise.local.toml` work too
-   (see [Running the examples](../../../README.md#running-the-examples)).
+   (see [Running the examples](../../../README.md#running-the-examples)). Or store no
+   key at all: [Sign in with an identity token](#sign-in-with-an-identity-token).
 3. Nothing else. There is no S3 bucket, no API Gateway, and no build step: the
    package, `hello-world.zip`, is committed beside the configuration.
 
@@ -107,6 +108,93 @@ that applies. Rebuild it after changing the handler:
 (cd terraform/aws/lambda-fleet/hello-world && zip -X ../hello-world.zip hello.js)
 ```
 
+## Sign in with an identity token
+
+The fleet can sign in to AWS with no stored key. Turf's engine mints a short-lived
+token for each plan and each apply, and AWS trades it for a role: one that only reads
+while the fleet is planned, and one that writes while an approved plan is applied.
+
+It needs Turf 1.7 and an engine you run yourself, as in
+[Minimal manifests](https://turf.build/docs/cluster/manifests/). The engine Turf starts on
+your laptop issues no tokens yet.
+
+| File | What it does |
+| --- | --- |
+| [`identity.tfdeploy.hcl`](identity.tfdeploy.hcl) | Declares the token and its audience |
+| [`providers.tf`](providers.tf) | Trades the token for the plan role or the apply role |
+| [`identity/`](identity/) | Makes the AWS side: the issuer's public files, the IAM OIDC provider and the two roles |
+
+**1. Make the issuer's key and its two public files.** Pick a bucket name of your own:
+
+```bash
+cd terraform/aws/lambda-fleet/identity
+BUCKET=my-turf-issuer
+ISSUER=https://$BUCKET.s3.us-west-2.amazonaws.com
+
+engine() { docker run --rm --user "$(id -u)" -v "$PWD:/w" -w /w \
+  ghcr.io/turfbuild/turf-mcp-server:v1.7.0 turf-engine "$@"; }
+engine issuer keygen issuer.pem
+engine issuer export --issuer-url $ISSUER --issuer-key issuer.pem --out public/
+```
+
+`issuer.pem` is the one secret: whoever holds it can sign in as any stack. Git ignores it.
+
+**2. Make the AWS side,** once, with your own AWS session:
+
+```bash
+tofu init
+tofu apply -var issuer_bucket=$BUCKET
+```
+
+The bucket is public for those two files and nothing else; they hold a public key. The
+roles admit one stack, `lambda-fleet`, and one workspace, `default`. Change `project`,
+`stack` and `workspace` for others, and `name_prefix` with the fleet's.
+
+**3. Start the engine as that issuer.** Put `issuer.pem` in a Secret, mount it on every
+engine replica, and set the same values on each:
+
+```yaml
+env:
+  - name: TURF_ENGINE_ISSUER_URL
+    value: https://my-turf-issuer.s3.us-west-2.amazonaws.com
+  - name: TURF_ENGINE_ISSUER_KEY
+    value: /turf/issuer/issuer.pem
+  - name: TURF_ENGINE_PROJECT
+    value: platform
+  # Lets the engine fetch this example by reference. The server takes the same
+  # value as TURF_CONFIG_SOURCES.
+  - name: TURF_ENGINE_CONFIG_SOURCES
+    value: ghcr.io/turfbuild/turf-examples
+```
+
+Give the engine no AWS key.
+
+**4. Ask your agent to deploy it:** "Deploy the Lambda fleet from the turf-examples
+package, as the stack lambda-fleet, with these two roles." The calls it makes:
+
+```text
+init({
+  source: "oci://ghcr.io/turfbuild/turf-examples/package//terraform/aws/lambda-fleet?tag=1.2.0",
+  stack:  "lambda-fleet"
+})
+open({
+  backend_type:    "kubernetes",
+  backend_config:  { secret_suffix: "fleet", namespace: "turf", in_cluster_config: true },
+  var:             { plan_role_arn: "…", apply_role_arn: "…" },
+  identity_tokens: { aws_identity_token: "aws" }
+})
+up()
+```
+
+Nothing is mounted: the server and each engine replica fetch the package and check it
+against its digest. `open` reports the two subjects the engine will mint, which must
+match the `subjects` output of `identity/`.
+
+To remove it all, destroy the fleet first, then run `tofu destroy` in `identity/` with
+the same `issuer_bucket`.
+
+How the tokens work: [Identity tokens](https://turf.build/docs/concepts/identity-tokens/).
+
 ## Rotating the role
 
 Replacing a resource though nothing in the configuration changed is `plan`'s
@@ -164,6 +252,8 @@ through an egress policy that names them.
 | `fleet_size` | `5` | How many functions to deploy |
 | `greeting` | `Hello, World!` | `GREETING` env var — the patch surface |
 | `runtime` | `nodejs22.x` | Lambda runtime |
+| `plan_role_arn`, `apply_role_arn` | none | Roles to assume with an identity token; set both or neither |
+| `aws_identity_token` | none | Bound by `open`, never given a value |
 
 ## Outputs
 

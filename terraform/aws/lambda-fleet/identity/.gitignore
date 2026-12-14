@@ -1,0 +1,4 @@
+# The issuer's signing key: whoever holds it can sign in as any stack.
+*.pem
+# What `turf-engine issuer export` writes: public, and made again from the key.
+public/
