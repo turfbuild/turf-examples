@@ -86,6 +86,9 @@ locals {
   ]
 }
 
+# Match the whole subject, not a pattern: it is all that tells this stack from
+# the engine's others. AWS ignores the token's custom claims (turf_project and
+# the like), so the project, the stack and the workspace are checked here.
 data "aws_iam_policy_document" "trust" {
   for_each = toset(["plan", "apply"])
 

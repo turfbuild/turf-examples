@@ -150,6 +150,10 @@ The bucket is public for those two files and nothing else; they hold a public ke
 roles admit one stack, `lambda-fleet`, and one workspace, `default`. Change `project`,
 `stack` and `workspace` for others, and `name_prefix` with the fleet's.
 
+The roles trust the stack's name, and whoever calls the engine chooses that name. If
+more than one team can reach your engine, put an authenticating proxy in front of it:
+[Who may act on a stack](https://turf.build/docs/security/engine-access/).
+
 **3. Start the engine as that issuer.** Put `issuer.pem` in a Secret, mount it on every
 engine replica, and set the same values on each:
 
