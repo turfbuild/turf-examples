@@ -233,7 +233,7 @@ plan({ convergence_id: "<from up>", replace: [
 ] })
 ```
 
-## Hear a change made by hand
+## Watching for drift
 
 Someone edits a function's environment in the console. Turf's drift sweep finds it on its
 next pass. With [Turf watcher for AWS](https://github.com/turfbuild/turf-watcher-aws), the
