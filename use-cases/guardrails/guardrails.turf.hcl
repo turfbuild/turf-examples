@@ -27,10 +27,10 @@ action "turf_action" "attest" {
   }
 }
 
-# Check: the policies in policies/ hold for what is about to be created. The
+# Verify: the policies in policies/ hold for what is about to be created. The
 # same rego the approval-point check ran; here it runs against the planned
 # values the apply is about to use.
-action "turf_action" "check" {
+action "turf_action" "verify" {
   config {
     prompt = <<-EOT
       Evaluate policies/*.rego (package terraform, rule deny) against this
@@ -46,6 +46,6 @@ action "turf_action" "check" {
 action_trigger "guardrails" {
   target     = random_pet.name
   events     = [before_create]
-  actions    = [action.turf_action.attest, action.turf_action.check]
+  actions    = [action.turf_action.attest, action.turf_action.verify]
   on_failure = halt
 }

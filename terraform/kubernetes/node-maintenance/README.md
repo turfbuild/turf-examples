@@ -342,8 +342,49 @@ every instance to its own node's Ready wait without naming any. The typo check
 is the plan's, in Terraform's words, rather than a friendlier one. A
 `precondition` would not fit: it is read on every plan for every instance, so a
 node that left the cluster while in maintenance would fail every plan until its
-name was removed. A `check` block would, as a warning, and Turf does not take
-`check` blocks yet.
+name was removed. A `check` block would not fit either: a false one is only a
+warning, and a typo should stop the plan before anything is cordoned. The check
+this example does have asks a different question (below).
+
+## The fleet's health, between runs
+
+`checks.tf` holds one `check` block. It reads the cluster's nodes through a data
+source of its own and asserts that every node **not** in `var.maintenance` is
+`Ready=True` and not cordoned. A node in the set is cordoned on purpose, so it
+does not count. When the assert fails, the message names the nodes and nothing
+else:
+
+```hcl
+check "nodes_ready" {
+  data "kubernetes_nodes" "fleet" {}
+
+  assert {
+    condition     = length([for n in data.kubernetes_nodes.fleet.nodes : n if <not in maintenance, and cordoned or not Ready>]) == 0
+    error_message = "Not Ready or cordoned, and not in maintenance: ${join(", ", <their names>)}"
+  }
+}
+```
+
+It is a check, not a precondition, for two reasons. It reads the whole fleet,
+not one resource. And a false one never fails a run: a node that went NotReady,
+or left mid-maintenance, must not block the plan that takes it into
+maintenance. Terraform and Turf both evaluate it at every plan and show a
+failure as a warning.
+
+On Turf it is also evaluated between runs. Turn the interval on with drift
+detection:
+
+```
+drift({ workspace_alias: "day2", enabled: true, checks: 300 })
+check({ workspace_alias: "day2", names: ["check.nodes_ready"] })   # evaluate it now
+```
+
+Every five minutes the engine reads the nodes again. A check that fails twice, a
+settle window apart, opens a `check_failed` notice, which `status` and `watch`
+show. There is nothing to plan: the notice says a node outside `maintenance`
+went NotReady or was cordoned by hand. The runbook's answer is to add that node
+to `maintenance` and `up`, so it is drained and repaired as a record, then
+`check` again. The first pass clears the notice.
 
 ## Appendix: the imperative alternative, actions only
 

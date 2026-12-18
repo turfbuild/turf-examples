@@ -45,12 +45,12 @@ applied elsewhere) cannot skip them.
   and terraform ignore it by its name; Turf lays it over `main.tf` at every
   plan — binds two `turf_action`s `before_create` on the first resource the
   plan creates, with `halt`: `attest` (the agent stands behind the scan it
-  ran: every provider, by directory, none blocked) and `check` (the same rego,
+  ran: every provider, by directory, none blocked) and `verify` (the same rego,
   against the values about to be created). A `turf_action` is the built-in
   action the agent driving Turf carries out itself: the apply stops at
   `awaiting_actions`, the agent does the step, and answers with
   `apply(action_results)`. Two steps on one caller pause the apply one at a
-  time, in the order written: `attest`, then `check`. A failure at either
+  time, in the order written: `attest`, then `verify`. A failure at either
   stops the pet and podinfo, which is named after it; the cluster, which
   depends on neither, still applies.
 - **Then two rounds.** The cluster in round one; podinfo, whose provider was
@@ -78,7 +78,7 @@ turf -C use-cases/guardrails up
 ```
 
 In the session: scan after `init`, before the workspace; evaluate the plan
-before approving; expect the apply to stop twice — `attest`, then `check` —
+before approving; expect the apply to stop twice — `attest`, then `verify` —
 before anything is created.
 
 ## Cleanup
