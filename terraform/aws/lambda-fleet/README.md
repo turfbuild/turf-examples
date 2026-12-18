@@ -233,6 +233,59 @@ plan({ convergence_id: "<from up>", replace: [
 ] })
 ```
 
+## Watching for drift
+
+Someone edits a function's environment in the console. Turf's drift sweep finds it on its
+next pass. With [Turf watcher for AWS](https://github.com/turfbuild/turf-watcher-aws), the
+workspace hears it within a few minutes, from CloudTrail's event history, and the engine reads
+the function to confirm.
+
+It needs Turf 1.7.1 and an engine you run yourself, which the watcher can reach. The
+[drift sources](https://turf.build/docs/cluster/drift-sources/#install-the-aws-watcher) page
+has the details.
+
+**1. Register a drift source** for the account, on the engine:
+
+```bash
+turf-engine drift source add fleet --provider hashicorp/aws --description "Lambda fleet account"
+```
+
+**2. Bind the workspace's provider configuration to it**, with the `drift` tool:
+
+```json
+{ "enabled": true, "sources": [ { "provider": "aws", "source": "fleet" } ] }
+```
+
+**3. Install the watcher** in a cluster, with a role that may call
+`cloudtrail:LookupEvents` and nothing else. Its repository's
+[`examples/iam-role`](https://github.com/turfbuild/turf-watcher-aws/tree/main/examples/iam-role)
+makes one.
+
+```bash
+helm install turf-watcher oci://ghcr.io/turfbuild/charts/turf-watcher-aws \
+  --namespace turf-system --create-namespace \
+  --set engine.url=https://signals.example.com \
+  --set 'sources={fleet}'
+```
+
+If the fleet signs in with an [identity token](#sign-in-with-an-identity-token), add the apply
+role to `ownPrincipals`. The engine then skips its own applies instead of reading them back.
+
+**4. Change a greeting by hand:**
+
+```bash
+aws lambda update-function-configuration --function-name turf-hello-0 \
+  --environment 'Variables={GREETING=Changed by hand}'
+```
+
+CloudTrail shows the call a minute or two later, and the watcher posts it with the caller's
+ARN. The engine reads `turf-hello-0` and reports drift at
+`environment[0].variables["GREETING"]`. The next `up` puts the greeting back.
+
+The watcher covers the functions, their permissions, the role and its policy attachment. A
+function's URL has no resource identity in the AWS provider, so the sweep still finds a change
+to it.
+
 ## In CI/CD
 
 [turfbuild/turf-agentic-workflows](https://github.com/turfbuild/turf-agentic-workflows)
