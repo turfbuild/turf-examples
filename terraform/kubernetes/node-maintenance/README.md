@@ -371,15 +371,15 @@ or left mid-maintenance, must not block the plan that takes it into
 maintenance. Terraform and Turf both evaluate it at every plan and show a
 failure as a warning.
 
-On Turf it is also evaluated between runs. Turn the interval on with drift
-detection:
+On Turf it is also evaluated between runs, once drift detection is on:
 
 ```
-drift({ workspace_alias: "day2", enabled: true, checks: 300 })
+drift({ workspace_alias: "day2", enabled: true })
 check({ workspace_alias: "day2", names: ["check.nodes_ready"] })   # evaluate it now
 ```
 
-Every five minutes the engine reads the nodes again. A check that fails twice, a
+Every five minutes by default (`checks` sets another cadence) the engine reads
+the nodes again. A check that fails twice, a
 settle window apart, opens a `check_failed` notice, which `status` and `watch`
 show. There is nothing to plan: the notice says a node outside `maintenance`
 went NotReady or was cordoned by hand. The runbook's answer is to add that node
