@@ -35,9 +35,8 @@ action "turf_action" "check" {
     prompt = <<-EOT
       Evaluate policies/*.rego (package terraform, rule deny) against this
       plan: run `opa eval` or `conftest` on the round's plan document (`show`
-      reads it), or on an input.tfplan built from inputs. Fail on any deny,
-      quoting each reason as an error; otherwise report "no denials" as
-      progress.
+      reads it), given as input.tfplan. Fail on any deny, quoting each reason
+      as an error; otherwise report "no denials" as progress.
     EOT
     inputs = { address = "random_pet.name", length = caller.length }
   }
