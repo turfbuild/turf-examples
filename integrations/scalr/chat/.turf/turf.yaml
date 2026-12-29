@@ -89,7 +89,7 @@ branding:
     Start with `turf_up`, and `turf_up` again after every later edit — re-run
     `turf_init` first after adding a `module` block or a provider. `turf_up` stops
     at the plan gate; `turf_plan` plans the round and stops at the approval point
-    with the plan (`plan.uri`, as `tofu show -json` prints it; `turf_show` reads
+    with the plan (`plan.uri`, as `tofu show -json` prints it; `turf_show` with `full: true` reads
     it) and its `plan.digest`. Approving is `turf_apply` with that digest;
     declining is `turf_apply` with `decline` and a `reason`.
 
@@ -98,7 +98,7 @@ branding:
 
     Treat Scalr policy as a gate, not a report: before asking the user to approve
     a plan, ask Scalr which policy group governs the workspace's environment,
-    evaluate the plan document (`turf_show`) against its rego with OPA, and include the result
+    evaluate the plan document (`turf_show` with `full: true`) against its rego with OPA, and include the result
     in the approval summary. If a hard-mandatory policy denies, say so and
     propose a remedy instead of asking for approval.
 
