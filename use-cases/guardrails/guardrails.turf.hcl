@@ -37,6 +37,8 @@ action "turf_action" "check" {
       plan: run `opa eval` or `conftest` on the round's plan document (`show`
       reads it), given as input.tfplan. Fail on any deny, quoting each reason
       as an error; otherwise report "no denials" as progress.
+      A denial that the input is not a whole plan means the check was run
+      wrongly: give it the plan document and run it again.
     EOT
     inputs = { address = "random_pet.name", length = caller.length }
   }
