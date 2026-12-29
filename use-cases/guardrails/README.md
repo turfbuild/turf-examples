@@ -38,7 +38,8 @@ applied elsewhere) cannot skip them.
   `source` ([Configuration packages](../../README.md#configuration-packages)).
 - **Policy at the approval point.** `up` with the default `length = 1`, then
   `plan`: `opa eval -i <file> -d policies/ 'data.terraform.deny'` on `show`'s
-  full document (`full: true`) written to a file (or `conftest`, or the OPA MCP server) returns a
+  full document (`full: true`), written to a file as `{"tfplan": <document>}` (or
+  `conftest test <file> -p policies/ --namespace terraform`, or the OPA MCP server), returns a
   denial — decline it (`apply({ convergence_id, decline: true, reason })`). `up({ var:
   { length: 2 } })`, then `plan`, returns none — approve by the digest of the
   plan that was checked. A plan that changed since is refused.
