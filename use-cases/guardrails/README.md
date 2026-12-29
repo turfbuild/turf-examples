@@ -15,7 +15,8 @@ cluster and podinfo in it):
    leaves each round's plan waiting at its approval point (`plan.uri`,
    OpenTofu's JSON plan, which `show` with `full: true` reads) and nothing applies until its
    digest is named, so a policy tool reads the plan that gets approved.
-   `policies/readable_pet_names.rego` is the rule.
+   `policies/readable_pet_names.rego` is the rule, and `policies/whole_plan.rego`
+   refuses an input that is not a whole plan, where a rule would find nothing to deny.
 
 And `guardrails.turf.hcl` makes the first and the third a step of the apply
 itself, so a run nobody reviews (the agent approving its own plan, or a planfile

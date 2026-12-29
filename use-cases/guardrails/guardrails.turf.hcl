@@ -35,7 +35,7 @@ action "turf_action" "verify" {
     prompt = <<-EOT
       Evaluate policies/*.rego (package terraform, rule deny) against this
       plan: run `opa eval` or `conftest` on the round's plan document (`show`
-      with full: true), or on an input.tfplan built from inputs. Fail on any deny,
+      with full: true). Fail on any deny,
       quoting each reason as an error; otherwise report "no denials" as
       progress.
     EOT
