@@ -13,7 +13,7 @@ cluster and podinfo in it):
    a diff to read.
 3. **Every plan is checked against policy before it is approved.** `plan`
    leaves each round's plan waiting at its approval point (`plan.uri`,
-   OpenTofu's JSON plan, which `show` reads) and nothing applies until its
+   OpenTofu's JSON plan, which `show` with `full: true` reads) and nothing applies until its
    digest is named, so a policy tool reads the plan that gets approved.
    `policies/readable_pet_names.rego` is the rule.
 
@@ -37,7 +37,7 @@ applied elsewhere) cannot skip them.
   `source` ([Configuration packages](../../README.md#configuration-packages)).
 - **Policy at the approval point.** `up` with the default `length = 1`, then
   `plan`: `opa eval -i <file> -d policies/ 'data.terraform.deny'` on `show`'s
-  document written to a file (or `conftest`, or the OPA MCP server) returns a
+  full document (`full: true`) written to a file (or `conftest`, or the OPA MCP server) returns a
   denial — decline it (`apply({ convergence_id, decline: true, reason })`). `up({ var:
   { length: 2 } })`, then `plan`, returns none — approve by the digest of the
   plan that was checked. A plan that changed since is refused.

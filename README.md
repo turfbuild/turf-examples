@@ -120,7 +120,7 @@ installs its modules and providers, `open` binds its state, and `up` starts a
 convergence, which runs in **rounds**. Each round stops twice: at its plan gate, where
 `plan` plans it (`refresh: false`, and on an `up`'s round `replace`, are its options),
 and at its approval point, with its plan as a resource (`plan.uri`, OpenTofu's JSON
-plan, exactly as `tofu show -json` prints it; `show` reads it). `apply` with that plan's
+plan, exactly as `tofu show -json` prints it; `show` reads it, compact unless `full: true`). `apply` with that plan's
 `plan.digest` approves it: it applies the round and stops at the next round's plan gate,
 until the configuration has converged. `apply` with `decline` declines the plan. A call
 that returns `planning` or `applying` (`ended: false`) reached the server's deadline:
