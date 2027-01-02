@@ -65,4 +65,8 @@ then run production the same way with `env/production.tfvars`.
 
 ## Cleanup
 
-`destroy` each workspace, then `close` it. Nothing real was created.
+`destroy` each workspace with its own values, then `close` it:
+`destroy({ workspace_alias: "staging", var_file: ["env/staging.tfvars"] })`, and
+production with `env/production.tfvars`. A destroy plan needs the environment's
+values like any other; without them it fails with `required variable not set`.
+Nothing real was created.
