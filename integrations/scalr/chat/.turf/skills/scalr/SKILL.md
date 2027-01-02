@@ -70,7 +70,8 @@ loop. When `turf.yaml` wires the `scalr` and `opa` MCP servers, their tools appe
   environment (`scalr_list_policy_groups` → `scalr_get_policy_group`) to learn each
   policy's `enforced-level` and its `vcs_repo`; fetch the matching `<name>.rego` from
   that repo (Scalr returns metadata, never rego bytes); read the plan with
-  `turf_show` (redacted; `show_sensitive` only if a policy reads a sensitive value)
+  `turf_show` and `full: true` (redacted; `show_sensitive` only if a policy reads a
+  sensitive value; without `full` a policy finds nothing to deny)
   → evaluate with `opa_rego_eval` (inline `source`,
   `input = { "tfplan": <plan> }`) → withhold `turf_apply` per level (`hard-mandatory`
   blocks; `soft-mandatory` blocks unless overridden; `advisory` warns). A blocked plan

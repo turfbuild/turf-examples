@@ -79,7 +79,8 @@ local read of `<path>/<name>.rego` is the same source Scalr syncs.
 3. **Read the plan.** `turf_up` stops at the plan gate; `turf_plan` plans the round and
    stops at the approval point with the plan as a resource, at `plan.uri`: the standard
    `tofu show -json` document (`resource_changes[].change.after`, …). Read it with
-   `turf_show`, which redacts sensitive values; pass `show_sensitive: true` only if a
+   `turf_show` and `full: true`, which redacts sensitive values (without `full` it returns a
+   compact view, where a policy finds nothing to deny); pass `show_sensitive: true` only if a
    policy reads one (the secret then enters the conversation).
 4. **Evaluate** each policy against the plan. **Pass BOTH the rego and the plan
    inline** — the rego as `source`, the plan as `input` — never the file-path
@@ -90,7 +91,7 @@ local read of `<path>/<name>.rego` is the same source Scalr syncs.
    opa_rego_eval {
      "query": "data.terraform.deny",
      "source": "<the rego bytes from step 2>",
-     "input": { "tfplan": <the plan JSON turf_show returned> }
+     "input": { "tfplan": <the plan JSON turf_show returned with full: true> }
    }
    ```
    The `input` MUST wrap the plan under `tfplan` — a bare plan silently yields no

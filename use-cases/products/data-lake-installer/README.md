@@ -43,9 +43,12 @@ ends a run with its plan kept as a planfile, is a different thing.)
   server whose tier can only apply) — and the three steps above
   still stop it: they are the author's, not the approver's.
 - **Run a step without an account.** `consent` is declared, so it can be put to
-  the customer on demand: `invoke({ action_addr: "action.turf_action.consent" })`
-  starts it, `plan` plans the invocation and stops for approval, and on `apply`
-  it asks.
+  the customer on demand: `invoke({ action_addr: "action.turf_action.consent",
+  var: { product_name, tenant, region } })` starts it, `plan` plans the
+  invocation and stops for approval, and on `apply` it asks. The three values
+  are the same as `up`'s: a start verb's `var` holds for its own run only, and
+  without them the plan fails with `required variable not set` (a
+  `terraform.tfvars` in the directory supplies them too).
 
 ## Prerequisites
 
