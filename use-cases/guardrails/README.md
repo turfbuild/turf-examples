@@ -5,8 +5,9 @@ cluster and podinfo in it):
 
 1. **Every provider is scanned before it runs.** `init` installs the
    providers and reports each one's `package_dir` and `hashes`; the scan reads
-   those directories; a blocking verdict stops the session before
-   `open`, so the binary never executes.
+   those directories before `open`, so nothing has executed a provider yet. A
+   CRITICAL finding is where the agent stops and asks: it goes on only on the
+   user's word.
 2. **The configuration you deploy is pinned.** The workload is a module at a
    **commit** of this repository (`git::…//terraform/modules/podinfo?ref=…`),
    so what runs is exactly what was reviewed, and an upgrade is a ref bump —
@@ -26,10 +27,24 @@ applied elsewhere) cannot skip them.
 
 - **Scan what `init` installed.** For each entry in `init`'s `providers[]`:
   `trivy rootfs --scanners vuln,secret <package_dir>` or `grype dir:<package_dir>`
-  (or the Grype MCP server). Present the verdicts. A CRITICAL finding, or an
-  unknown signature, means stop: do not open the workspace. The committed
-  `.terraform.lock.hcl` records each provider's hashes; the engine refuses a
-  provider whose hash no longer matches it.
+  (or the Grype MCP server). Present the verdicts. On a CRITICAL finding the
+  agent stops before `open`, names the provider, the advisory and what fixes it
+  (a newer release, or none yet), and asks. It opens the workspace only if the
+  user accepts the risk, and the `attest` step below records that acceptance.
+  Scanners disagree: trivy and grype read different advisory data and rate the
+  same advisory differently. In January 2027 trivy finds no CRITICAL in the
+  three providers locked here, and grype rates one Go advisory CRITICAL in all
+  three and in the newest release of each. So a clean scan is not promised;
+  the agent reports what it finds on the day.
+- **What the scan and the lock file verify, and what they do not.** The
+  committed `.terraform.lock.hcl` records each provider's hashes; the engine
+  refuses a provider whose package no longer matches them. The scan reads what
+  is inside the package. Neither says who published it. The registry holds
+  signing keys for `hashicorp/helm` and `hashicorp/random`; `tehcyx/kind` is a
+  community provider with no key there, so its package is checked against the
+  registry's checksums and the lock file, not against a signature. That is
+  something for the agent to tell the user and ask about, not a reason to
+  stop by itself.
 - **Pin what you deploy.** `module "app"`'s `source` names a ref; `init`
   fetched that commit and nothing else. Bump the ref and `init({ upgrade: true })`
   to move it; the next plan is the diff. (`oci://` module sources pin the same
@@ -47,7 +62,8 @@ applied elsewhere) cannot skip them.
   and terraform ignore it by its name; Turf lays it over `main.tf` at every
   plan — binds two `turf_action`s `before_create` on the first resource the
   plan creates, with `halt`: `attest` (the agent stands behind the scan it
-  ran: every provider, by directory, none blocked) and `verify` (the same rego,
+  ran: every provider, by directory, and for each CRITICAL finding the user's
+  acceptance, which the agent records and never gives itself) and `verify` (the same rego,
   against the values about to be created). A `turf_action` is the built-in
   action the agent driving Turf carries out itself: the apply stops at
   `awaiting_actions`, the agent does the step, and answers with
@@ -79,7 +95,8 @@ from the control plane: see
 turf -C use-cases/guardrails up
 ```
 
-In the session: scan after `init`, before the workspace; evaluate the plan
+In the session: scan after `init`, before the workspace, and answer if the
+agent asks about a finding; evaluate the plan
 before approving; expect the apply to stop twice — `attest`, then `verify` —
 before anything is created.
 

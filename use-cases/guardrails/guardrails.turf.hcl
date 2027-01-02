@@ -12,17 +12,23 @@
 # apply(action_results).
 
 # Attest: every provider this configuration runs was scanned, in this session,
-# and none was blocked. init reports each provider's package_dir and hashes;
-# the scan (trivy, grype, or their MCP servers) reads those directories before
-# `open`. This step asks the agent to stand behind it.
+# and each CRITICAL finding was put to the user, who accepted it. init reports
+# each provider's package_dir and hashes; the scan (trivy, grype, or their MCP
+# servers) reads those directories before `open`. This step asks the agent to
+# stand behind the scan and to record the user's acceptance. The acceptance
+# is the user's: the agent reports it and does not give it.
 action "turf_action" "attest" {
   config {
     prompt = <<-EOT
       Attest the provider scan. Confirm that every provider init installed for
       this configuration (kind, helm, random) was scanned in this session, by
-      package directory, and that no verdict blocked one. List each provider
-      and its verdict as a progress line. If any was not scanned, or was
-      blocked, fail naming it.
+      package directory, before the workspace was opened. List each provider
+      as a progress line: its version, the scanner and the verdict. Where the
+      scan found a CRITICAL advisory, the line names the advisory and records
+      that the user was told of it and accepted the risk in this session.
+      Fail, naming the provider, if one was not scanned, or if it has a
+      CRITICAL finding the user has not accepted. The acceptance is the
+      user's: ask for it, do not give it yourself.
     EOT
   }
 }
